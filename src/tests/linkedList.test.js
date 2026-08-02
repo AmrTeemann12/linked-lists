@@ -13,27 +13,32 @@ describe('instant tests', () => {
     linkedList = new LinkedList();
   });
 
-  test('"head" getter call returns the private head value (the first node in the list)', () => {
-    expect(linkedList.head).toBeNull();
-  });
-
   test('"clear" method call clears the list', () => {
     linkedList.append('node 1');
     linkedList.append({ node: 2 });
     linkedList.clear();
 
     expect(linkedList.head).toBeNull();
+    expect(linkedList.tail).toBeNull();
+    expect(linkedList.size).toBe(0);
   });
 
   describe('"append" method', () => {
     test('appends new node with value of "value" to an empty list', () => {
       linkedList.append('value');
-      expect(linkedList.head.value).toBe('value');
+
+      expect(linkedList.size).toBe(1);
+      expect(linkedList.tail.value).toBe('value');
+    });
+
+    test('updates both the head and tail when appending while list is empty', () => {
+      linkedList.append('value');
+      expect(linkedList.tail).toBe(linkedList.head);
     });
 
     test('no duplication', () => {
       linkedList.append('value');
-      expect(linkedList.head.next).toBeNull();
+      expect(linkedList.tail.next).toBeNull();
     });
 
     test('appends new nodes to a list with nodes', () => {
@@ -42,18 +47,26 @@ describe('instant tests', () => {
       linkedList.append({ other: 'object value' });
       linkedList.append(null);
 
+      expect(linkedList.size).toBe(4);
       expect(linkedList.head.next.value).toBe('other value');
       expect(linkedList.head.next.next.value).toStrictEqual({
         other: 'object value',
       });
-      expect(linkedList.head.next.next.next.value).toBeNull();
+      expect(linkedList.tail.value).toBeNull();
     });
   });
 
   describe('"prepend" method', () => {
     test('prepends new node with value of "value" to the start of an empty list', () => {
       linkedList.prepend('value');
+
+      expect(linkedList.size).toBe(1);
       expect(linkedList.head.value).toBe('value');
+    });
+
+    test('correctly updates the tail when prepending while list is empty', () => {
+      linkedList.prepend('value');
+      expect(linkedList.head).toBe(linkedList.tail);
     });
 
     test('prepends only one node per call', () => {
@@ -66,36 +79,10 @@ describe('instant tests', () => {
       linkedList.prepend('other value');
       linkedList.prepend({ other: 'object value' });
 
+      expect(linkedList.size).toBe(3);
       expect(linkedList.head.value).toStrictEqual({ other: 'object value' });
       expect(linkedList.head.next.value).toBe('other value');
-      expect(linkedList.head.next.next.value).toBe('value');
-    });
-  });
-
-  describe('"size" method', () => {
-    test('returns 0 for an empty list', () => {
-      expect(linkedList.size()).toBe(0);
-    });
-
-    test('returns the number of nodes in the list', () => {
-      linkedList.append('v');
-      linkedList.append('va');
-
-      expect(linkedList.size()).toBe(2);
-    });
-  });
-
-  describe('"tail" getter', () => {
-    test('returns null for empty list', () => {
-      expect(linkedList.tail).toBeNull();
-    });
-
-    test('return last node in the list', () => {
-      linkedList.append('value1');
-      linkedList.append('value2');
-      linkedList.prepend('value3');
-
-      expect(linkedList.tail).toEqual({ value: 'value2', next: null });
+      expect(linkedList.tail.value).toBe('value');
     });
   });
 
@@ -146,7 +133,7 @@ describe('instant tests', () => {
       linkedList.append('v');
 
       expect(linkedList.pop()).toBe('v');
-      expect(linkedList.size()).toBe(0);
+      expect(linkedList.size).toBe(0);
     });
 
     test('returns the first node value and removes it from the list, shifting the list one node forward and leaving all other nodes unaffected', () => {
@@ -155,10 +142,16 @@ describe('instant tests', () => {
       linkedList.append('value3');
       linkedList.pop();
 
-      expect(linkedList.size()).toBe(2);
+      expect(linkedList.size).toBe(2);
       expect(linkedList.head.value).toBe('value2');
-      expect(linkedList.head.next.value).toBe('value3');
-      expect(linkedList.head.next.next).toBeNull();
+      expect(linkedList.tail.value).toBe('value3');
+      expect(linkedList.tail.next).toBeNull();
+    });
+
+    test('correctly updates the tail when it is affected (removed)', () => {
+      linkedList.append('value');
+      expect(linkedList.tail.value).toBe(linkedList.pop());
+      expect(linkedList.tail).toBeNull();
     });
   });
 
@@ -280,6 +273,7 @@ describe('instant tests', () => {
       linkedList.insertAt(3, 'other value');
       linkedList.insertAt(1, 'value');
 
+      expect(linkedList.size).toBe(7);
       expect(linkedList.head.next.value).toBe('value');
       expect(linkedList.head.next.next.value).toBe('after head');
       expect(linkedList.head.next.next.next.next.value).toBe('other value');
@@ -306,15 +300,25 @@ describe('instant tests', () => {
       expect(linkedList.head.next.next.next).toBeNull();
     });
 
+    test('correctly updates the tail reference when inserting at the end of the list', () => {
+      linkedList.append('head');
+      linkedList.append('tail');
+      linkedList.insertAt(2, 'value');
+
+      expect(linkedList.tail.value).toBe('value');
+      expect(linkedList.tail.next).toBeNull();
+    });
+
     test('accepts multiple values and inserts them in order at specified index each in its node', () => {
       linkedList.append('head');
       linkedList.append('tail');
       linkedList.insertAt(1, 'value', 'after value', 'after after value');
 
+      expect(linkedList.size).toBe(5);
       expect(linkedList.head.next.value).toBe('value');
       expect(linkedList.head.next.next.value).toBe('after value');
       expect(linkedList.head.next.next.next.value).toBe('after after value');
-      expect(linkedList.head.next.next.next.next.value).toBe('tail');
+      expect(linkedList.tail.value).toBe('tail');
     });
 
     test('inserts multiple nodes with given values at the list beginning when index is 0', () => {
@@ -334,8 +338,8 @@ describe('instant tests', () => {
 
       expect(linkedList.head.next.value).toBe('value');
       expect(linkedList.head.next.next.value).toBe('after value');
-      expect(linkedList.head.next.next.next.value).toBe('after after value');
-      expect(linkedList.head.next.next.next.next).toBeNull();
+      expect(linkedList.tail.value).toBe('after after value');
+      expect(linkedList.tail.next).toBeNull();
     });
 
     test('throws for index exceeding list size', () => {
@@ -377,6 +381,7 @@ describe('instant tests', () => {
       linkedList.append('tail');
       linkedList.removeAt(1);
 
+      expect(linkedList.size).toBe(2);
       expect(linkedList.head.next.value).toBe('tail');
     });
 
@@ -389,13 +394,15 @@ describe('instant tests', () => {
       expect(linkedList.head.value).toBe('mid');
     });
 
-    test('removes the last node when index refers to it', () => {
+    test('removes the tail node when index refers to it and correctly updates tail reference', () => {
       linkedList.append('head');
       linkedList.append('mid');
       linkedList.append('tail');
       linkedList.removeAt(2);
 
       expect(linkedList.head.next.next).toBeNull();
+      expect(linkedList.tail.value).toBe('mid');
+      expect(linkedList.tail.next).toBeNull();
     });
 
     test('throws for out of range index', () => {

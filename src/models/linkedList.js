@@ -2,6 +2,7 @@ import { Node } from './node.js';
 
 export class LinkedList {
   #head = null;
+  #tail = null;
   #size = 0;
 
   get head() {
@@ -9,48 +10,45 @@ export class LinkedList {
   }
 
   get tail() {
-    if (this.#head === null) return null;
+    return this.#tail;
+  }
 
-    let temp = this.#head;
-    while (temp.next !== null) temp = temp.next;
-    return temp;
+  get size() {
+    return this.#size;
   }
 
   clear() {
     this.#head = null;
+    this.#tail = null;
     this.#size = 0;
   }
 
   append(value) {
-    this.#size++;
     const node = new Node(value);
 
     if (this.#head === null) {
       this.#head = node;
+      this.#tail = node;
+      this.#size++;
       return;
     }
 
-    let temp = this.#head;
-    while (temp.next !== null) temp = temp.next;
-    temp.next = node;
+    this.#tail.next = node;
+    this.#tail = node;
+    this.#size++;
   }
 
   prepend(value) {
-    this.#size++;
-    const node = new Node(value);
-
     if (this.#head === null) {
-      this.#head = node;
+      this.append(value);
       return;
     }
 
+    const node = new Node(value);
     const temp = this.#head;
     this.#head = node;
     node.next = temp;
-  }
-
-  size() {
-    return this.#size;
+    this.#size++;
   }
 
   at(index) {
@@ -67,10 +65,15 @@ export class LinkedList {
   //pop removes node from the start (the head node) and return its value
   pop() {
     if (this.#head === null) return;
-    this.#size--;
 
     const temp = this.#head;
     this.#head = temp.next;
+
+    if (this.#tail === temp) {
+      this.#tail = null;
+    }
+
+    this.#size--;
     return temp.value;
   }
 
@@ -98,6 +101,16 @@ export class LinkedList {
     return result !== null ? result.index : -1;
   }
 
+  #goToIndex(index) {
+    let current = null;
+    let ahead = this.#head;
+    for (let i = 0; i < index; i++) {
+      current = ahead;
+      ahead = ahead.next;
+    }
+    return { current, ahead };
+  }
+
   insertAt(index, ...values) {
     if (!Number.isInteger(index) || index < 0) {
       throw new Error(`invalid index value of ${index}`);
@@ -110,6 +123,7 @@ export class LinkedList {
         `the given index exceeds the linked list size of ${this.#size}`
       );
     }
+
     if (index === 0) {
       for (let i = values.length - 1; i >= 0; i--) {
         this.prepend(values[i]);
@@ -122,14 +136,14 @@ export class LinkedList {
       nodes[i].next = nodes[i + 1];
     }
 
-    let current = null;
-    let ahead = this.#head;
-    for (let i = 0; i < index; i++) {
-      current = ahead;
-      ahead = ahead.next;
+    if (index === this.#size) {
+      this.#tail = nodes[nodes.length - 1];
     }
-    current.next = nodes[0];
-    nodes[nodes.length - 1].next = ahead;
+
+    const position = this.#goToIndex(index);
+    position.current.next = nodes[0];
+    nodes[nodes.length - 1].next = position.ahead;
+
     this.#size += values.length;
   }
 
@@ -148,13 +162,13 @@ export class LinkedList {
       return;
     }
 
-    let current = null;
-    let ahead = this.#head;
-    for (let i = 0; i < index; i++) {
-      current = ahead;
-      ahead = ahead.next;
+    const position = this.#goToIndex(index);
+    position.current.next = position.ahead.next;
+
+    if (index === this.#size - 1) {
+      this.#tail = position.current;
     }
-    current.next = ahead.next;
+
     this.#size--;
   }
 
